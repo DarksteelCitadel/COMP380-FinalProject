@@ -1,0 +1,4 @@
+flask
+pdfplumber
+sentence-transformers
+python-docx

@@ -1,5 +1,8 @@
-// File handling + textarea validation
-// Hook your backend into the analyzeBtn click handler below.
+// File handling + renders the JSON your backend returns.
+//
+// Backend endpoint expected: POST /api/analyze
+//   Body: FormData with keys  →  'resume' (file), 'job_description' (string)
+//   Response: the JSON structure from analyze_resume() in semantic_matching.py
 
 const fileInput = document.getElementById('fileInput');
 const dropzone = document.getElementById('dropzone');
@@ -9,7 +12,10 @@ const removeFile = document.getElementById('removeFile');
 const jobDesc = document.getElementById('jobDesc');
 const charCount = document.getElementById('charCount');
 const analyzeBtn = document.getElementById('analyzeBtn');
+const errorMsg = document.getElementById('errorMsg');
 const results = document.getElementById('results');
+const resultsPlaceholder = document.getElementById('resultsPlaceholder');
+const resultsContent = document.getElementById('resultsContent');
 
 let hasFile = false;
 let hasText = false;
@@ -18,7 +24,7 @@ function checkReady() {
   analyzeBtn.disabled = !(hasFile && hasText);
 }
 
-// ── File input ──
+// ── File input ──────────────────────────────────────────────
 function setFile(file) {
   if (!file) return;
   fileName.textContent = file.name;
@@ -32,7 +38,9 @@ function clearFile() {
   fileInfo.classList.add('hidden');
   hasFile = false;
   checkReady();
-  results.classList.add('hidden');
+  resultsContent.classList.add('hidden');
+  resultsPlaceholder.classList.remove('hidden');
+  errorMsg.classList.add('hidden');
 }
 
 fileInput.addEventListener('change', () => {
@@ -49,25 +57,107 @@ dropzone.addEventListener('drop', e => {
 
 removeFile.addEventListener('click', clearFile);
 
-  // ── Job description textarea ──
-  jobDesc.addEventListener('input', () => {
-    const len = jobDesc.value.trim().length;
-    charCount.textContent = `${len.toLocaleString()} character${len !== 1 ? 's' : ''}`;
-    hasText = len > 0;
-    checkReady();
-  });
+// ── Textarea ────────────────────────────────────────────────
+jobDesc.addEventListener('input', () => {
+  const len = jobDesc.value.trim().length;
+  charCount.textContent = `${len.toLocaleString()} character${len !== 1 ? 's' : ''}`;
+  hasText = len > 0;
+  checkReady();
+});
 
-  // ── Analyze — replace body with your fetch() call ──
-  analyzeBtn.addEventListener('click', () => {
-    results.classList.remove('hidden');
-    results.scrollIntoView({ behavior: 'smooth' });
+// ── Analyze ─────────────────────────────────────────────────
+analyzeBtn.addEventListener('click', async () => {
+  errorMsg.classList.add('hidden');
+  resultsContent.classList.add('hidden');
+  resultsPlaceholder.classList.remove('hidden');
+  analyzeBtn.disabled = true;
+  analyzeBtn.textContent = 'Analyzing…';
 
-    // TODO: send fileInput.files[0] + jobDesc.value to your backend
-    // Example:
-    // const form = new FormData();
-    // form.append('resume', fileInput.files[0]);
-    // form.append('job_description', jobDesc.value);
-    // const res = await fetch('/api/analyze', { method: 'POST', body: form });
-    // const data = await res.json();
-    // renderResults(data);
-  });
+  try {
+    const form = new FormData();
+    form.append('resume', fileInput.files[0]);
+    form.append('job_description', jobDesc.value);
+
+    const res = await fetch('/api/analyze', { method: 'POST', body: form });
+
+    if (!res.ok) {
+      let msg = `Server error: ${res.status}`;
+      try {
+        const errData = await res.json();
+        if (errData.error) msg = errData.error;
+      } catch (_) { }
+      throw new Error(msg);
+    }
+
+    const data = await res.json();
+    renderResults(data);
+
+  } catch (err) {
+    errorMsg.textContent = `Error: ${err.message}`;
+    errorMsg.classList.remove('hidden');
+  } finally {
+    analyzeBtn.textContent = 'Analyze Match';
+    analyzeBtn.disabled = false;
+  }
+});
+
+// ── Render results ───────────────────────────────────────────
+function renderResults(data) {
+  const m = data.matching_results;
+  const p = data.parsing_results;
+
+  // Score circle
+  const pct = m.match_percentage;
+  document.getElementById('scoreNum').textContent = pct + '%';
+  const circle = document.getElementById('scoreCircle');
+  circle.className = 'score-circle ' + scoreClass(pct);
+
+  // Counts
+  document.getElementById('countMatched').textContent = m.total_matched_skills;
+  document.getElementById('countPartial').textContent = m.total_partial_skills;
+  document.getElementById('countMissing').textContent = m.total_missing_skills;
+  document.getElementById('countTotal').textContent = m.total_required_skills;
+
+  // Breakdown table
+  const tbody = document.getElementById('breakdownBody');
+  tbody.innerHTML = m.requirement_details.map(r => `
+    <tr>
+      <td>${r.requirement}</td>
+      <td><span class="status-badge ${r.status}">${capitalize(r.status)}</span></td>
+      <td>${r.resume_evidence ?? '–'}</td>
+      <td class="sim-col">
+        <div class="sim-bar-wrap">
+          <div class="sim-bar" style="width:${Math.round(r.similarity * 100)}%"></div>
+        </div>
+        <span>${(r.similarity * 100).toFixed(0)}%</span>
+      </td>
+    </tr>`).join('');
+
+  // Resume skill tags
+  const tagList = document.getElementById('resumeSkills');
+  tagList.innerHTML = p.resume_skills.length
+    ? p.resume_skills.map(s => `<span class="tag">${s}</span>`).join('')
+    : '<span class="hint">No skills detected.</span>';
+
+  // AI Review (written by classmate's AI review module)
+  const aiReviewEl = document.getElementById('aiReview');
+  const reviewText = (data.ai_review ?? m.ai_review ?? '').trim();
+  if (reviewText) {
+    aiReviewEl.textContent = reviewText;
+  } else {
+    aiReviewEl.innerHTML = '<span class="hint">AI review and feedback will appear here…</span>';
+  }
+
+  resultsPlaceholder.classList.add('hidden');
+  resultsContent.classList.remove('hidden');
+}
+
+function scoreClass(pct) {
+  if (pct >= 70) return 'high';
+  if (pct >= 40) return 'mid';
+  return 'low';
+}
+
+function capitalize(s) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

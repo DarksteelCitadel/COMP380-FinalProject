@@ -4,7 +4,7 @@ from anthropic import Anthropic
 from dotenv import load_dotenv
 
 # Locate the main project folder
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Load the API key from the main project's .env file
 ENV_PATH = os.path.join(BASE_DIR, ".env")
@@ -12,6 +12,7 @@ load_dotenv(ENV_PATH, override=True)
 
 # Check whether the API key is available
 api_key = os.getenv("ANTHROPIC_API_KEY")
+
 
 print("ENV FILE EXISTS:", os.path.exists(ENV_PATH), flush=True)
 print("CLAUDE API KEY DETECTED:", bool(api_key), flush=True)

@@ -1,4 +1,3 @@
-
 import re
 import json
 import pdfplumber
@@ -6,24 +5,25 @@ import pdfplumber
 from sentence_transformers import SentenceTransformer, util
 
 
+# 1. TECHNICAL SKILLS
 
-# 1. COMMON SKILLS
 
-
-# Starter skills list from Harsh's parser.
-# This can be expanded as the project develops.
+# Focused technical, IT, systems, data, and development skills.
+# Generic soft words are excluded so they do not act as false technical skills.
 
 COMMON_SKILLS = [
     "python", "java", "c++", "c#", "javascript", "typescript",
     "html", "css", "sql", "mysql", "postgresql", "mongodb",
-    "sqlite", "react", "node.js", "django", "flask", "fastapi",
-    "git", "github", "docker", "aws", "azure", "linux",
-    "excel", "power bi", "tableau", "machine learning", "nlp",
-    "data analysis", "cybersecurity", "networking", "rest api",
-    "agile", "scrum", "communication", "leadership",
-    "problem solving", "teamwork", "project management"
+    "sqlite", "dax", "react", "node.js", "django", "flask", "fastapi",
+    "git", "github", "docker", "kubernetes", "aws", "azure",
+    "microsoft 365", "office 365", "windows server", "windows", "linux",
+    "active directory", "microsoft entra id", "dns", "dhcp", "gpo",
+    "vlans", "firewalls", "switching", "networking", "cybersecurity",
+    "servicenow", "jira", "ticketing", "itsm", "troubleshoot",
+    "ukg pro", "myschedule pro", "excel", "power bi", "tableau",
+    "data analysis", "machine learning", "nlp", "rest api",
+    "agile", "scrum"
 ]
-
 
 
 # 2. SEMANTIC MATCHING MODEL
@@ -43,11 +43,23 @@ ALIASES = {
     "ai": "artificial intelligence",
     "nlp": "natural language processing",
     "js": "javascript",
+    "ts": "typescript",
     "aws": "amazon web services",
+    "m365": "microsoft 365",
+    "o365": "office 365",
+    "ad": "active directory",
+    "entra": "microsoft entra id",
+    "entra id": "microsoft entra id",
+    "vlan": "vlans",
+    "firewall": "firewalls",
+    "layer2": "switching",
+    "layer 2": "switching",
+    "layer3": "switching",
+    "layer 3": "switching",
+    "troubleshooting": "troubleshoot",
     "c++": "c++",
     "c#": "c#"
 }
-
 
 
 # 3. PDF TEXT EXTRACTION
@@ -70,7 +82,6 @@ def extract_text_from_pdf(file_path_or_obj) -> str:
                 text_pages.append(page_text)
 
     return "\n".join(text_pages)
-
 
 
 # 4. TEXT CLEANING
@@ -97,7 +108,6 @@ def clean_text(raw_text: str) -> str:
     text = re.sub(r"\s+", " ", text).strip()
 
     return text
-
 
 
 # 5. SKILL EXTRACTION
@@ -129,7 +139,6 @@ def extract_skills(
     return sorted(set(found))
 
 
-
 # 6. RESUME AND JOB DESCRIPTION PARSING
 
 
@@ -138,7 +147,7 @@ def parse_resume_and_job(
     job_description_raw: str,
     is_pdf: bool = True
 ) -> dict:
-    
+
     """
     Parses a resume and job description.
 
@@ -203,7 +212,6 @@ def normalize_skill(skill: str) -> str:
     return ALIASES.get(skill, skill)
 
 
-
 # 8. SEMANTIC MATCHING
 
 
@@ -225,8 +233,6 @@ def match_resume_to_job(
     - Overall match percentage
     """
 
-    # Obtain the skills extracted by Harsh's parser.
-
     resume_skills = parser_result.get(
         "resume_skills", []
     )
@@ -234,8 +240,6 @@ def match_resume_to_job(
     job_skills = parser_result.get(
         "job_skills", []
     )
-
-    # Normalize the skills before comparison.
 
     resume_skills = [
         normalize_skill(skill)
@@ -246,8 +250,6 @@ def match_resume_to_job(
         normalize_skill(skill)
         for skill in job_skills
     ]
-
-    # Remove duplicates while preserving order.
 
     resume_skills = list(
         dict.fromkeys(resume_skills)
@@ -340,8 +342,6 @@ def match_resume_to_job(
 
         similarities = similarity_matrix[index]
 
-        # Find the closest resume skill.
-
         best_index = similarities.argmax().item()
 
         best_score = similarities[
@@ -352,16 +352,14 @@ def match_resume_to_job(
             best_index
         ]
 
-        # Initial thresholds.
-        # These should be tested and adjusted.
-
-        if best_score >= 0.70:
+        # Slightly more forgiving thresholds while keeping high-confidence matches clear.
+        if best_score >= 0.68:
 
             status = "matched"
 
             matched.append(requirement)
 
-        elif best_score >= 0.50:
+        elif best_score >= 0.40:
 
             status = "partial"
 
@@ -372,8 +370,6 @@ def match_resume_to_job(
             status = "missing"
 
             missing.append(requirement)
-
-        # Store detailed results for Gurnoor.
 
         requirement_details.append({
 
@@ -396,18 +392,10 @@ def match_resume_to_job(
 
     total_required = len(job_skills)
 
-    # Full match = 1 point
-    # Partial match = 0.5 points
-    # Missing match = 0 points
-
     score = (
         len(matched)
         + 0.5 * len(partial)
     ) / total_required * 100
-
-    # --------------------------------------------------------
-    # Return matching results
-    # --------------------------------------------------------
 
     return {
 
@@ -435,7 +423,6 @@ def match_resume_to_job(
     }
 
 
-
 # 9. COMPLETE RESUME MATCHING PIPELINE
 
 
@@ -454,21 +441,15 @@ def analyze_resume(
     5. Return all results in one dictionary
     """
 
-    # Run Harsh's parsing component.
-
     parser_result = parse_resume_and_job(
         resume_source,
         job_description_raw,
         is_pdf
     )
 
-    # Run the semantic matching component.
-
     matching_result = match_resume_to_job(
         parser_result
     )
-
-    # Combine the results.
 
     return {
 
@@ -479,35 +460,25 @@ def analyze_resume(
     }
 
 
-
 # 10. TESTING
 
 
 if __name__ == "__main__":
 
-    # Example resume text.
-
     sample_resume = """
     Experienced in Python, SQL, Power BI, and Git.
-    Strong problem solving and teamwork skills.
     """
-
-    # Example job description.
 
     sample_job_description = """
     Looking for a developer with Python, SQL,
     Docker, AWS, React, and machine learning skills.
     """
 
-    # Run the complete pipeline using plain text.
-
     result = analyze_resume(
         sample_resume,
         sample_job_description,
         is_pdf=False
     )
-
-    # Print the complete results as JSON.
 
     print(
         json.dumps(

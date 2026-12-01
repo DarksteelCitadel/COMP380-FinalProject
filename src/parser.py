@@ -2,15 +2,18 @@ import re
 import json
 import pdfplumber
 
-# Starter skills list — easy to expand later
+# Focused technical, IT, systems, data, and development skills.
 COMMON_SKILLS = [
     "python", "java", "c++", "c#", "javascript", "typescript", "html", "css",
-    "sql", "mysql", "postgresql", "mongodb", "sqlite", "react", "node.js",
-    "django", "flask", "fastapi", "git", "github", "docker", "aws", "azure",
-    "linux", "excel", "power bi", "tableau", "machine learning", "nlp",
-    "data analysis", "cybersecurity", "networking", "rest api", "agile",
-    "scrum", "communication", "leadership", "problem solving", "teamwork",
-    "project management"
+    "sql", "mysql", "postgresql", "mongodb", "sqlite", "dax", "react",
+    "node.js", "django", "flask", "fastapi", "git", "github", "docker",
+    "kubernetes", "aws", "azure", "microsoft 365", "office 365",
+    "windows server", "windows", "linux", "active directory",
+    "microsoft entra id", "dns", "dhcp", "gpo", "vlans", "firewalls",
+    "switching", "networking", "cybersecurity", "servicenow", "jira",
+    "ticketing", "itsm", "troubleshoot", "ukg pro", "myschedule pro",
+    "excel", "power bi", "tableau", "data analysis", "machine learning",
+    "nlp", "rest api", "agile", "scrum"
 ]
 
 
@@ -30,7 +33,7 @@ def clean_text(raw_text: str) -> str:
     if not raw_text:
         return ""
     text = raw_text.replace("\r", " ").replace("\n", " ")
-    text = re.sub(r"[^\w\s\+\#\.\-/,]", " ", text)  # keep C++, C#, Node.js, etc.
+    text = re.sub(r"[^\w\s\+\#\.\-/,]", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
     return text
 
@@ -48,13 +51,11 @@ def extract_skills(cleaned_text: str, skills_list=COMMON_SKILLS) -> list:
 
 def parse_resume_and_job(resume_source, job_description_raw: str, is_pdf: bool = True) -> dict:
     """
-    Main function for d and Gurnoor to call.
     Returns a dictionary (JSON-ready) with cleaned text and extracted skills.
     """
     if is_pdf:
         raw_resume = extract_text_from_pdf(resume_source)
     else:
-        # Fallback if a plain text resume is passed
         raw_resume = resume_source if isinstance(resume_source, str) else resume_source.read().decode("utf-8")
 
     cleaned_resume = clean_text(raw_resume)
@@ -68,9 +69,8 @@ def parse_resume_and_job(resume_source, job_description_raw: str, is_pdf: bool =
     }
 
 
-# Quick test when you run: python src/parser.py
 if __name__ == "__main__":
-    sample_resume = "Experienced in Python, SQL, Power BI, and Git. Strong problem solving."
+    sample_resume = "Experienced in Python, SQL, Power BI, and Git."
     sample_jd = "Looking for a developer with Python, SQL, Docker, AWS, and React skills."
 
     result = parse_resume_and_job(sample_resume, sample_jd, is_pdf=False)

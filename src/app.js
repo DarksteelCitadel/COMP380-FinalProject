@@ -89,8 +89,12 @@ analyzeBtn.addEventListener('click', async () => {
       throw new Error(msg);
     }
 
-    const data = await res.json();
-    renderResults(data);
+  const data = await res.json();
+
+console.log("FULL API RESPONSE:", data);
+console.log("AI REVIEW RESPONSE:", data.ai_review);
+
+renderResults(data);
 
   } catch (err) {
     errorMsg.textContent = `Error: ${err.message}`;

@@ -2,3 +2,5 @@ flask
 pdfplumber
 sentence-transformers
 python-docx
+anthropic
+python-dotenv

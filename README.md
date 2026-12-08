@@ -1,4 +1,4 @@
-# COMP380 Final Project – ResumeAI
+# FitCheck
  
 An explainable AI tool that matches a resume against a job description. Upload a resume, paste a job posting, and ResumeAI shows an overall match percentage, a requirement-by-requirement skill breakdown, the skills detected in the resume, and an AI-written review with feedback.
  

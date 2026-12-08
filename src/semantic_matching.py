@@ -259,9 +259,9 @@ def match_resume_to_job(
         dict.fromkeys(job_skills)
     )
 
-    # --------------------------------------------------------
+    
     # Handle empty job requirements
-    # --------------------------------------------------------
+    
 
     if not job_skills:
 
@@ -277,9 +277,9 @@ def match_resume_to_job(
             "requirement_details": []
         }
 
-    # --------------------------------------------------------
+    
     # Handle empty resume skills
-    # --------------------------------------------------------
+    
 
     if not resume_skills:
 
@@ -303,9 +303,9 @@ def match_resume_to_job(
             ]
         }
 
-    # --------------------------------------------------------
+    
     # Convert resume skills into embeddings
-    # --------------------------------------------------------
+    
 
     resume_embeddings = model.encode(
         resume_skills,
@@ -319,9 +319,9 @@ def match_resume_to_job(
         convert_to_tensor=True
     )
 
-    # --------------------------------------------------------
+    
     # Calculate cosine similarity
-    # --------------------------------------------------------
+    
 
     similarity_matrix = util.cos_sim(
         job_embeddings,
@@ -334,9 +334,9 @@ def match_resume_to_job(
 
     requirement_details = []
 
-    # --------------------------------------------------------
+    
     # Compare each job requirement
-    # --------------------------------------------------------
+    
 
     for index, requirement in enumerate(job_skills):
 
@@ -386,9 +386,9 @@ def match_resume_to_job(
 
         })
 
-    # --------------------------------------------------------
+    
     # Calculate overall match percentage
-    # --------------------------------------------------------
+    
 
     total_required = len(job_skills)
 
